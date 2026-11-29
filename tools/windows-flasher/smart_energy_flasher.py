@@ -634,11 +634,10 @@ class Flasher(tk.Tk):
                         variable=self.volt_mode,value="factory").pack(anchor="w")
         ttk.Radiobutton(modes,text="Mise à jour S3 — APP-ONLY : conserver Wi-Fi et code",
                         variable=self.volt_mode,value="update").pack(anchor="w")
-        ttk.Label(root,text="Voltronic précompilé : 0.3.8-dev-wifi-discovery. "
-                  "mDNS et annonces UDP réparables, reconnexion Wi-Fi progressive ; "
-                  "RS232 et MQTT/HA inchangés. APP-ONLY préserve la NVS et le code, "
-                  "mais nécessite une implantation de partitions compatible. "
-                  "FACTORY uniquement pour un S3 vierge.",
+        ttk.Label(root,text="Voltronic précompilé : 0.3.10 beta (Dual OTA). "
+                  "Firmware inclus : aucun fichier BIN à télécharger. "
+                  "FACTORY uniquement pour un S3 vierge. Pour un S3 Voltronic existant, "
+                  "utiliser la mise à jour OTA dans Smart Energy, ou la migration USB dédiée si compatible.",
                   wraplength=690).grid(row=6,column=0,columnspan=3,sticky="w",padx=8,pady=4)
         params=ttk.LabelFrame(root,text="Configuration USB (première installation)",padding=8)
         params.grid(row=3,column=0,columnspan=3,sticky="ew",padx=8,pady=8)
@@ -747,6 +746,10 @@ class Flasher(tk.Tk):
             from vpn_usb import check_precompiled_image
             port=self._assert_ready()
             mode=self.volt_mode.get()
+            if family=="voltronic" and mode!="factory":
+                raise ValueError("Voltronic 0.3.10 : APP-ONLY USB interdit. Utilisez OTA ou la migration USB dédiée si compatible. Pour un S3 neuf uniquement, choisissez FACTORY.")
+            if family=="voltronic" and self.volt_image.get().strip():
+                raise ValueError("Voltronic : utilisez exclusivement le firmware intégré.")
             values=(self._deye_values() if family=="deye" else self._voltronic_values()) if mode=="factory" else None
             image=(Path(self.volt_image.get().strip())
                    if self.volt_image.get().strip()
@@ -756,7 +759,7 @@ class Flasher(tk.Tk):
             if not messagebox.askyesno(f"Flash {family.upper()} S3",
                 "Vérifie la puce ESP32-S3 N16R8 et le port COM.\n"
                 "FACTORY : CARTE VIERGE uniquement ; peut remplacer les partitions.\n"
-                "APP-ONLY conserve Wi-Fi/code sans réassociation USB.\n"
+                "Voltronic FACTORY : firmware 0.3.10 Dual OTA intégré. APP-ONLY Voltronic interdit.\n"
                  "Jamais sur un ESP32 JK ou VPN déjà associé. Continuer ?"):
                 return
             self._run_async(
